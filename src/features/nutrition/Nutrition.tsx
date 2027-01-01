@@ -40,6 +40,20 @@ const foods = [
   "Fruit",
   "Nuts",
 ];
+type Food = Meal["foods"][number];
+const labels = {kcal:"Calories (kcal)", protein:"Protein (g)", carbs:"Carbs (g)", fat:"Fat (g)"};
+const keys = Object.keys(labels) as (keyof typeof labels)[];
+function Totals({items}: {items: Food[]}) {
+  return <div>{keys.map(k => {
+    const logged = items.filter(f => f[k] != null);
+    const total = logged.reduce((sum,f) => sum + f[k]! * (Number.isFinite(f.servings) ? f.servings! : 1),0);
+    return <div key={k} className="row justify">
+      <span>{labels[k]}</span>
+      <strong>{logged.length ? Number(total.toFixed(2)) : "—"}
+      {logged.length > 0 && logged.length < items.length && " (partial)"}</strong>
+    </div>
+  })}</div>
+}
 function freshMeal(date: string, type: MealType = "Breakfast"): Meal {
   return {
     id: id(),
@@ -51,6 +65,7 @@ function freshMeal(date: string, type: MealType = "Breakfast"): Meal {
 }
 function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
   const { update, notify } = useStore(),
+    [search,setSearch] = useState(""),
     [m, setM] = useState(value),
     [saving, setSaving] = useState(false);
   return (
@@ -97,6 +112,7 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
             />
           </Field>
         </div>
+        <Field label="Search foods"><input type="search" value={search} placeholder="Find a common food" onChange={e=>setSearch(e.target.value)}/></Field>
         <label className="field">
           <span>Common vegetarian foods</span>
           <select
@@ -116,7 +132,7 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
             }}
           >
             <option value="">Choose to add…</option>
-            {foods.map((f) => (
+            {foods.filter(f=>f.toLowerCase().includes(search.trim().toLowerCase())).map((f) => (
               <option key={f}>{f}</option>
             ))}
           </select>
@@ -152,6 +168,15 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
                 <Trash2 size={17} />
               </button>
             </div>
+            <Field label="Servings">
+              <input type="number" required min="0.001" max="10000" step="any" defaultValue={f.servings ?? 1}
+                onChange={e=>setM({...m,foods:m.foods.map(x=>x===f?{...x,servings:e.target.valueAsNumber}:x)})}/>
+            </Field>
+            <p className="small muted">Enter values per serving from your food label or recipe. Leave unknown values blank.</p>
+            {keys.map(k=><Field key={k} label={labels[k]}>
+              <input type="number" min="0" max="100000" step="any" placeholder="Optional"
+                value={f[k] ?? ""} onChange={e=>setM({...m,foods:m.foods.map(x=>x===f?{...x,[k]:e.target.value===""?undefined:e.target.valueAsNumber}:x)})}/>
+            </Field>)}
             <Field label="Details (optional)">
               <input
                 maxLength={160}
@@ -182,6 +207,7 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
         >
           <Plus size={16} /> Add custom food
         </button>
+        <strong>Meal totals</strong><Totals items={m.foods}/>
         <Field label="Meal notes">
           <textarea
             maxLength={2000}
@@ -232,6 +258,13 @@ export function Nutrition({
           <Leaf size={14} /> {today.length} meals recorded
         </span>
       </div>
+      <Panel title="Daily nutrition" subtitle="Only entered values count. A dash means no data.">
+        <Totals items={today.flatMap(m=>m.foods)}/>
+      </Panel>
+      <details><summary>Nutrition history · last 7 logged days</summary>
+        {Array.from(new Set(data.meals.map(m=>m.date))).sort().reverse().slice(0,7).map(day=>
+          <Panel key={day} title={niceDate(day)}><Totals items={data.meals.filter(m=>m.date===day).flatMap(m=>m.foods)}/></Panel>)}
+      </details>
       {data.meals.length>0&&<Panel title="Repeat a recent meal" subtitle="Review before saving to the selected day">{data.meals.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).map(m=><div className="mini-row" key={m.id}><div><strong>{m.type}</strong><p>{m.foods.map(f=>f.name).join(', ')}</p></div><button className="secondary" onClick={()=>setEditing({...m,id:id(),date,notes:'',foods:m.foods.map(f=>({...f,id:id()}))})}>Repeat</button></div>)}</Panel>}<div className="meal-grid">
         {mealTypes.map((t) => (
           <Panel
@@ -252,6 +285,7 @@ export function Nutrition({
                 .filter((m) => m.type === t)
                 .map((m) => (
                   <article className="meal-item" key={m.id}>
+                    <Totals items={m.foods}/>
                     <div className="row justify">
                       <span className="small muted">
                         {m.foods.length} foods
