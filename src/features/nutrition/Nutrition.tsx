@@ -59,6 +59,30 @@ const portions: Record<string, Pick<Food,"detail"|"kcal"|"protein"|"carbs"|"fat"
   "Boiled potato": {"detail": "100 g", "kcal": 87.0, "protein": 2.0, "carbs": 20.0, "fat": 0.1},
   "Dalia": {"detail": "cooked in water, 150 g", "kcal": 125.0, "protein": 4.5, "carbs": 28.0, "fat": 0.4}};
 const foods=Object.keys(portions);
+const aliases:Record<string,string>={
+ chapati:"Roti",chapatti:"Roti",phulka:"Roti",rotis:"Roti",chapatis:"Roti",rotiyan:"Roti",रोटी:"Roti",
+ chawal:"Rice",चावल:"Rice","cooked rice":"Rice",dahi:"Curd",दही:"Curd",doodh:"Milk",dudh:"Milk",दूध:"Milk",
+ kela:"Banana",bananas:"Banana",daal:"Dal",दाल:"Dal",पनीर:"Paneer",tea:"Chai",चाय:"Chai",aloo:"Boiled potato",
+ "besan cheela":"Besan chilla","soya chunk":"Soya chunks",idlis:"Idli",dosas:"Dosa",seb:"Apple",aam:"Mango",sabji:"Sabzi"
+};
+function parseFood(raw:string){
+ const s=raw.trim().toLowerCase().replace(/\s+/g," ");
+ const match=s.match(/^(\d+(?:\.\d+)?)\s*(kg|grams?|gms?|g|ml|litres?|l|pieces?|pcs?|servings?|x)?\s+(.+)$/);
+ const tail=s.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(kg|grams?|gms?|g|ml|litres?|l|pieces?|pcs?|servings?|x)?$/);
+ const key=(match?.[3]??tail?.[1]??s).trim();
+ const name=foods.find(n=>n.toLowerCase()===key)??(Object.hasOwn(aliases,key)?aliases[key]:undefined);
+ if(!name)return null;
+ const ref=portions[name],q=Number(match?.[1]??tail?.[2]??1),unit=match?.[2]??tail?.[3]??"";
+ let servings=q;
+ if(/^[gkml]/.test(unit)){
+   const base=ref.detail.match(/(\d+) (g|ml)$/);
+   if(!base||base[2]!==(/^[ml]/.test(unit)?"ml":"g"))return null;
+   servings=q*(unit==="kg"||unit.startsWith("l")?1000:1)/Number(base[1]);
+ }
+ if(servings<0.001||servings>10000)return null;
+ return {name,...ref,servings:Number(servings.toFixed(6))};
+}
+
 type Profile = NonNullable<ReturnType<typeof useStore>["data"]["settings"]["energy"]>;
 function Planner({items}:{items:Food[]}) {
   const {data, update}=useStore();
@@ -138,11 +162,22 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
     [search,setSearch] = useState(""),
     [m, setM] = useState(value),
     [saving, setSaving] = useState(false);
+  const parts=search.split(/[,;+]|\s+(?:and|aur)\s+/i).map(x=>x.trim()).filter(Boolean);
+  const parsed=parts.map(parseFood);
+  const ready=parts.length>0&&parsed.every(Boolean);
+  function addQuick(){
+    if(!ready)return;
+    const kept=m.foods.filter(f=>f.name.trim()||f.detail||keys.some(k=>f[k]!=null));
+    if(kept.length+parsed.length>40){notify("Maximum 40 foods per meal");return}
+    setM({...m,foods:[...kept,...parsed.map(f=>({...f!,id:id()}))]});
+    setSearch("");
+  }
   return (
     <Modal title="Meal journal" onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if(search.trim()){notify("Add the searched foods or clear search before saving.");return}
           const valid = mealSchema.safeParse(m);
           if (!valid.success) {
             notify(valid.error.issues[0].message);
@@ -182,7 +217,21 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
             />
           </Field>
         </div>
-        <Field label="Search foods"><input type="search" value={search} placeholder="Find a common food" onChange={e=>setSearch(e.target.value)}/></Field>
+        <div className="editor-block compact">
+          <Field label="Search foods">
+            <input type="search" value={search} placeholder="2 roti + 150 g rice + dal" onChange={e=>setSearch(e.target.value)}
+             onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addQuick()}}}/>
+          </Field>
+          {search.trim() ? <div aria-live="polite">
+            {parts.map((s,i)=>{
+              const f=parsed[i];
+              return f?<div key={i} className="mini-row"><span>{f.name} · {Number(f.servings.toFixed(3))} × {f.detail}</span><strong>{Number((f.kcal!*f.servings).toFixed(1))} kcal</strong></div>:
+              <p key={i}>No match for “{s}”. Try a listed food with its serving, g or ml, or add a custom food below.</p>
+            })}
+            {ready && <Totals items={parsed.map((f,i)=>({...f!,id:String(i)}))}/>}
+            <button type="button" className="primary full" disabled={!ready} onClick={addQuick}>Add to meal</button>
+          </div>:<small>Type foods separated by + or commas. Counts use the listed portion. Values are estimates.</small>}
+        </div>
         <label className="field">
           <span>Common vegetarian foods</span>
           <select
@@ -190,14 +239,15 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
             onChange={(e) => {
               const food = e.target.value;
               if (!food) return;
+              setSearch("");
               setM((v) => ({
                 ...v,
                 foods:
                   v.foods.length === 1 && !v.foods[0].name
-                    ? [{ ...v.foods[0], name: food, ...portions[food] }]
+                    ? [{ ...v.foods[0], name: food, servings:1, ...portions[food] }]
                     : v.foods.length >= 40
                       ? v.foods
-                      : [...v.foods, { id: id(), name: food, ...portions[food] }],
+                      : [...v.foods, { id: id(), name: food, servings:1, ...portions[food] }],
               }));
             }}
           >
@@ -220,7 +270,7 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
                     setM({
                       ...m,
                       foods: m.foods.map((x) =>
-                        x.id === f.id ? { ...x, name: e.target.value } : x,
+                        x.id === f.id ? renameFood(x,e.target.value) : x,
                       ),
                     })
                   }
@@ -239,7 +289,7 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
               </button>
             </div>
             <Field label="Servings">
-              <input type="number" required min="0.001" max="10000" step="any" defaultValue={f.servings ?? 1}
+              <input type="number" required min="0.001" max="10000" step="any" value={f.servings===undefined?1:Number.isNaN(f.servings)?"":f.servings}
                 onChange={e=>setM({...m,foods:m.foods.map(x=>x===f?{...x,servings:e.target.valueAsNumber}:x)})}/>
             </Field>
             <p className="small muted">Per serving · {f.detail || "custom portion"}. Presets are rough estimates. Adjust to your recipe or label.</p>
@@ -529,4 +579,10 @@ export function Nutrition({
       )}
     </>
   );
+}
+function renameFood(x:Food,name:string):Food{
+ const match=parseFood(name);
+ if(match)return {...x,...match,name};
+ if(parseFood(x.name))return {id:x.id,name,detail:"",servings:1};
+ return {...x,name};
 }
