@@ -53,7 +53,11 @@ export const workoutSchema = z.object({
   exercises: z.array(exercise).min(1).max(40),
   notes,
 });
-const food = z.object({ id, name: short, detail: z.string().max(160) });
+const nutrient = z.number().finite().min(0).max(100000).optional();
+const food = z.object({
+  servings: z.number().positive().max(10000).optional(),
+  kcal: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient,
+  id, name: short, detail: z.string().max(160) });
 export const mealSchema = z.object({
   id,
   date: dateSchema,
