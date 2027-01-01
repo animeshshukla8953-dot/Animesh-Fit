@@ -18,28 +18,98 @@ import {
   ConfirmDelete,
   DateControl,
 } from "../../components/ui";
-const foods = [
-  "Roti",
-  "Rice",
-  "Dal",
-  "Paneer",
-  "Soya chunks",
-  "Milk",
-  "Curd",
-  "Oats",
-  "Banana",
-  "Roasted chana",
-  "Rajma",
-  "Chole",
-  "Sabzi",
-  "Poha",
-  "Upma",
-  "Idli",
-  "Dosa",
-  "Sprouts",
-  "Fruit",
-  "Nuts",
-];
+const portions: Record<string, Pick<Food,"detail"|"kcal"|"protein"|"carbs"|"fat">> = {"Roti": {"detail": "1 plain, 35 g", "kcal": 105.0, "protein": 3.5, "carbs": 21.0, "fat": 1.0},
+  "Rice": {"detail": "cooked, 100 g", "kcal": 130.0, "protein": 2.7, "carbs": 28.0, "fat": 0.3},
+  "Dal": {"detail": "cooked, 150 g", "kcal": 165.0, "protein": 9.0, "carbs": 25.0, "fat": 3.0},
+  "Paneer": {"detail": "100 g", "kcal": 265.0, "protein": 18.0, "carbs": 3.0, "fat": 21.0},
+  "Soya chunks": {"detail": "dry, 30 g", "kcal": 104.0, "protein": 15.6, "carbs": 10.0, "fat": 0.2},
+  "Milk": {"detail": "toned, 200 ml", "kcal": 120.0, "protein": 6.2, "carbs": 9.6, "fat": 6.0},
+  "Curd": {"detail": "plain, 100 g", "kcal": 61.0, "protein": 3.5, "carbs": 4.7, "fat": 3.3},
+  "Oats": {"detail": "dry, 40 g", "kcal": 152.0, "protein": 5.0, "carbs": 27.0, "fat": 3.0},
+  "Banana": {"detail": "peeled, 100 g", "kcal": 89.0, "protein": 1.1, "carbs": 23.0, "fat": 0.3},
+  "Roasted chana": {"detail": "30 g", "kcal": 112.0, "protein": 6.0, "carbs": 18.0, "fat": 2.0},
+  "Rajma": {"detail": "boiled, 100 g", "kcal": 127.0, "protein": 8.7, "carbs": 23.0, "fat": 0.5},
+  "Chole": {"detail": "curry, 150 g", "kcal": 240.0, "protein": 10.0, "carbs": 32.0, "fat": 8.0},
+  "Sabzi": {"detail": "mixed veg, 100 g", "kcal": 95.0, "protein": 3.0, "carbs": 12.0, "fat": 4.0},
+  "Poha": {"detail": "prepared, 150 g", "kcal": 225.0, "protein": 5.0, "carbs": 37.0, "fat": 6.0},
+  "Upma": {"detail": "prepared, 150 g", "kcal": 210.0, "protein": 6.0, "carbs": 33.0, "fat": 6.0},
+  "Idli": {"detail": "1 medium, 40 g", "kcal": 58.0, "protein": 2.0, "carbs": 12.0, "fat": 0.3},
+  "Dosa": {"detail": "plain, 80 g", "kcal": 168.0, "protein": 4.0, "carbs": 27.0, "fat": 5.0},
+  "Sprouts": {"detail": "raw mung, 100 g", "kcal": 30.0, "protein": 3.0, "carbs": 6.0, "fat": 0.2},
+  "Fruit": {"detail": "mixed, 100 g", "kcal": 60.0, "protein": 0.6, "carbs": 14.0, "fat": 0.3},
+  "Nuts": {"detail": "mixed, 30 g", "kcal": 180.0, "protein": 6.0, "carbs": 6.0, "fat": 15.0},
+  "Aloo paratha": {"detail": "1 medium, 100 g", "kcal": 250.0, "protein": 6.0, "carbs": 38.0, "fat": 8.0},
+  "Besan chilla": {"detail": "1 medium, 80 g", "kcal": 155.0, "protein": 7.0, "carbs": 18.0, "fat": 6.0},
+  "Khichdi": {"detail": "cooked, 200 g", "kcal": 230.0, "protein": 8.0, "carbs": 39.0, "fat": 5.0},
+  "Sambar": {"detail": "150 ml", "kcal": 95.0, "protein": 4.0, "carbs": 15.0, "fat": 2.0},
+  "Dahi rice": {"detail": "150 g", "kcal": 185.0, "protein": 5.0, "carbs": 30.0, "fat": 5.0},
+  "Vegetable pulao": {"detail": "150 g", "kcal": 230.0, "protein": 5.0, "carbs": 39.0, "fat": 6.0},
+  "Moong dal": {"detail": "boiled, 100 g", "kcal": 105.0, "protein": 7.0, "carbs": 19.0, "fat": 0.4},
+  "Rajma chawal": {"detail": "250 g", "kcal": 340.0, "protein": 12.0, "carbs": 59.0, "fat": 6.0},
+  "Paneer bhurji": {"detail": "100 g", "kcal": 225.0, "protein": 14.0, "carbs": 6.0, "fat": 16.0},
+  "Tofu": {"detail": "firm, 100 g", "kcal": 144.0, "protein": 17.0, "carbs": 3.0, "fat": 9.0},
+  "Peanuts": {"detail": "30 g", "kcal": 170.0, "protein": 8.0, "carbs": 5.0, "fat": 14.0},
+  "Peanut butter": {"detail": "16 g", "kcal": 95.0, "protein": 4.0, "carbs": 3.0, "fat": 8.0},
+  "Ghee": {"detail": "5 g", "kcal": 45.0, "protein": 0.0, "carbs": 0.0, "fat": 5.0},
+  "Oil": {"detail": "5 g", "kcal": 45.0, "protein": 0.0, "carbs": 0.0, "fat": 5.0},
+  "Chai": {"detail": "milk and sugar, 150 ml", "kcal": 80.0, "protein": 2.0, "carbs": 12.0, "fat": 2.5},
+  "Lassi": {"detail": "sweet, 200 ml", "kcal": 190.0, "protein": 6.0, "carbs": 28.0, "fat": 6.0},
+  "Apple": {"detail": "100 g", "kcal": 52.0, "protein": 0.3, "carbs": 14.0, "fat": 0.2},
+  "Mango": {"detail": "100 g", "kcal": 60.0, "protein": 0.8, "carbs": 15.0, "fat": 0.4},
+  "Boiled potato": {"detail": "100 g", "kcal": 87.0, "protein": 2.0, "carbs": 20.0, "fat": 0.1},
+  "Dalia": {"detail": "cooked in water, 150 g", "kcal": 125.0, "protein": 4.5, "carbs": 28.0, "fat": 0.4}};
+const foods=Object.keys(portions);
+type Profile = NonNullable<ReturnType<typeof useStore>["data"]["settings"]["energy"]>;
+function Planner({items}:{items:Food[]}) {
+  const {data, update}=useStore();
+  const p=data.settings.energy;
+  const [edit,setEdit]=useState(false);
+  const bmr=p?10*p.kg+6.25*p.cm-5*p.age+(p.sex==="male"?5:-161):0;
+  const maintenance=p?Math.round(bmr*p.pal):0;
+  const bmi=p?p.kg/(p.cm/100)**2:0;
+  const change=p && p.age>=20 && p.age<65 && bmi>=18.5 && bmi<40;
+  const gain=change && bmi<25 ? maintenance+300:null;
+  const loss=change && bmi>=25 && maintenance>=2300 ? maintenance-250:null;
+  const goal=p?.goal==="Gain"?gain:p?.goal==="Lose"?loss:maintenance;
+  const logged=items.reduce((n,f)=>n+(f.kcal??0)*(f.servings??1),0);
+  return <Panel title="Your calorie dashboard" subtitle="Daily estimates · kcal">
+    {p && <>
+      <p className="small muted">{p.age} years · {p.cm} cm · {p.kg} kg · Activity ×{p.pal}</p>
+      <div className="editor-block compact">
+        <strong>{p.goal} · {goal===null?"Individual advice needed":goal+" kcal/day"}</strong>
+        <p>Logged on selected day: {items.some(f=>f.kcal!=null)?Math.round(logged)+" kcal":"—"} {items.some(f=>f.kcal==null)?"(incomplete)":""}</p>
+        {goal && items.length>0 && items.every(f=>f.kcal!=null) && <progress style={{width:"100%",accentColor:"currentColor"}} aria-label="Logged energy compared with estimate" value={Math.min(logged,goal)} max={goal}/>}
+      </div>
+      {Object.entries({"Resting (BMR estimate)":Math.round(bmr),"Maintenance (TDEE)":maintenance,"Gradual gain":gain,"Gradual loss":loss}).map(([name,value])=>
+        <div key={name} className="mini-row"><span>{name}</span><strong>{value??"See note"}</strong></div>)}
+      <p className="small muted">Rough estimates, not daily limits. For goals without an estimate, ask a registered dietitian. BMI alone cannot tell whether a change is appropriate.</p>
+      <details><summary>How estimates work</summary>
+        <p>Mifflin–St Jeor resting energy × activity estimates maintenance. Activity includes workouts. Do not add exercise twice.</p>
+        <p>App defaults for ages 20–64 only: gain adds 300 for BMI 18.5–24.99, loss subtracts 250 for BMI 25–39.99 and maintenance of at least 2300. These are conservative app rules, not medical thresholds. At 18–19 or 65+ only resting and maintenance estimates are shown.</p>
+      </details>
+    </>}
+    <button className="secondary full" onClick={()=>setEdit(true)}>{p?"Edit calorie profile":"Calculate my calories"}</button>
+    {edit && <Modal title="Calorie calculator" onClose={()=>setEdit(false)}>
+      <form onSubmit={async e=>{
+        e.preventDefault();
+        const f=new FormData(e.currentTarget);
+        const energy:Profile={age:Number(f.get("age")),cm:Number(f.get("cm")),kg:Number(f.get("kg")),sex:f.get("sex") as Profile["sex"],pal:Number(f.get("pal")),goal:f.get("goal") as Profile["goal"]};
+        if(await update(d=>({...d,settings:{...d.settings,energy}}),"Calorie profile saved"))setEdit(false);
+      }}>
+        <p>For adults 18–78. Skip this tool during pregnancy, breastfeeding, eating disorder recovery or medical nutrition treatment.</p>
+        <div className="form-grid">
+        <Field label="Age in years"><input name="age" type="number" min="18" max="78" required defaultValue={p?.age}/></Field>
+        <Field label="Weight (kg)"><input name="kg" type="number" min="35" max="250" step="0.1" required defaultValue={p?.kg}/></Field>
+        <Field label="Height (cm)"><input name="cm" type="number" min="130" max="220" step="0.1" required defaultValue={p?.cm??data.settings.heightCm}/></Field>
+        <Field label="Sex for equation"><select name="sex" required defaultValue={p?.sex??""}><option value="">Choose</option><option value="male">Male</option><option value="female">Female</option></select></Field>
+        </div>
+        <Field label="Usual activity"><select name="pal" required defaultValue={p?.pal??""}><option value="">Choose</option><option value="1.4">Mostly seated</option><option value="1.6">Light · daily walking</option><option value="1.8">Active · regular sports</option><option value="2">Very active · physical job</option></select></Field>
+        <Field label="Weight goal"><select name="goal" defaultValue={p?.goal??"Maintain"}>{["Maintain","Gain","Lose"].map(g=><option key={g}>{g}</option>)}</select></Field>
+        <button className="primary full" type="submit">Save and calculate</button>
+      </form>
+    </Modal>}
+  </Panel>
+}
 type Food = Meal["foods"][number];
 const labels = {kcal:"Calories (kcal)", protein:"Protein (g)", carbs:"Carbs (g)", fat:"Fat (g)"};
 const keys = Object.keys(labels) as (keyof typeof labels)[];
@@ -124,16 +194,16 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
                 ...v,
                 foods:
                   v.foods.length === 1 && !v.foods[0].name
-                    ? [{ ...v.foods[0], name: food }]
+                    ? [{ ...v.foods[0], name: food, ...portions[food] }]
                     : v.foods.length >= 40
                       ? v.foods
-                      : [...v.foods, { id: id(), name: food, detail: "" }],
+                      : [...v.foods, { id: id(), name: food, ...portions[food] }],
               }));
             }}
           >
             <option value="">Choose to add…</option>
-            {foods.filter(f=>f.toLowerCase().includes(search.trim().toLowerCase())).map((f) => (
-              <option key={f}>{f}</option>
+            {foods.filter(f=>(f+" "+(({Roti:"chapati phulka",Rice:"chawal",Curd:"dahi",Milk:"doodh",Banana:"kela",Dal:"daal"} as Record<string,string>)[f]??"")).toLowerCase().includes(search.trim().toLowerCase())).map((f) => (
+              <option key={f} value={f}>{f} · {portions[f].detail}</option>
             ))}
           </select>
         </label>
@@ -172,7 +242,7 @@ function MealEditor({ value, onClose }: { value: Meal; onClose: () => void }) {
               <input type="number" required min="0.001" max="10000" step="any" defaultValue={f.servings ?? 1}
                 onChange={e=>setM({...m,foods:m.foods.map(x=>x===f?{...x,servings:e.target.valueAsNumber}:x)})}/>
             </Field>
-            <p className="small muted">Enter values per serving from your food label or recipe. Leave unknown values blank.</p>
+            <p className="small muted">Per serving · {f.detail || "custom portion"}. Presets are rough estimates. Adjust to your recipe or label.</p>
             {keys.map(k=><Field key={k} label={labels[k]}>
               <input type="number" min="0" max="100000" step="any" placeholder="Optional"
                 value={f[k] ?? ""} onChange={e=>setM({...m,foods:m.foods.map(x=>x===f?{...x,[k]:e.target.value===""?undefined:e.target.valueAsNumber}:x)})}/>
@@ -258,6 +328,7 @@ export function Nutrition({
           <Leaf size={14} /> {today.length} meals recorded
         </span>
       </div>
+      <Planner items={today.flatMap(m=>m.foods)}/>
       <Panel title="Daily nutrition" subtitle="Only entered values count. A dash means no data.">
         <Totals items={today.flatMap(m=>m.foods)}/>
       </Panel>
