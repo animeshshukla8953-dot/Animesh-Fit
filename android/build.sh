@@ -10,5 +10,5 @@ java -jar "${ECJ:-/tmp/ecj.jar}" -8 -nowarn -proc:none -bootclasspath "$J:$B/cor
 "$B/aapt" package -f -M AndroidManifest.xml -S res -I "$J" -A ../dist -F "$D/app.apk"
 (cd "$D"; "$B/aapt" add app.apk classes.dex)
 "$B/zipalign" -f 4 "$D/app.apk" "$D/fit.apk"
-"$B/apksigner" sign --ks "${KEYSTORE:-/tmp/fit.p12}" --ks-pass env:FIT_PASS --out ../../Animesh-Fit-v2.1.apk "$D/fit.apk"
-"$B/apksigner" verify -v ../../Animesh-Fit-v2.1.apk
+"$B/apksigner" sign --ks "${KEYSTORE:-/tmp/fit.p12}" --ks-pass env:FIT_PASS --out ../../Animesh-Fit-v2.2.apk "$D/fit.apk"
+"$B/apksigner" verify -v ../../Animesh-Fit-v2.2.apk
