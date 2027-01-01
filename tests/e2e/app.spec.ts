@@ -19,8 +19,10 @@ test('desktop dashboard, complete records, backups, persistence and offline',asy
  await page.getByRole('button',{name:'Meal journal',exact:true}).click();
  await page.getByRole('button',{name:'Add Breakfast'}).click();
  await page.getByRole('combobox',{name:'Common vegetarian foods'}).selectOption('Roti');
+ await page.getByLabel("Servings").fill("2"); await page.getByLabel("Calories (kcal)").fill("110");
  await page.getByRole('button',{name:'Save meal',exact:true}).click();
  await expect(page.getByRole('article').getByText('Roti',{exact:true})).toBeVisible();
+ await expect(page.getByRole("article").getByText("220",{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Repeat',exact:true}).click();await expect(page.getByLabel('Food 1')).toHaveValue('Roti');await page.getByRole('button',{name:'Close dialog'}).click();await page.getByRole('button',{name:'Save meal template'}).click();
  await page.getByLabel('Template name').fill('My breakfast');
  await page.getByRole('button',{name:'Save template'}).click();
