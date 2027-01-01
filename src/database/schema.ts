@@ -98,6 +98,7 @@ export const photoSchema = z.object({
     .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/),
 });
 export const settingsSchema = z.object({
+  energy: z.object({ age:z.number().int().min(18).max(78),kg:z.number().min(35).max(250),cm:z.number().min(130).max(220),sex:z.enum(["male","female"]),pal:z.number().min(1.4).max(2),goal:z.enum(["Maintain","Gain","Lose"]) }).optional(),
   heightCm: z.number().positive().max(300).optional(),
   ready: z.boolean().optional(),
   accent: z.string().optional(),
